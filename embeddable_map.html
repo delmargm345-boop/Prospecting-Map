@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2025 Select Communities Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #map {
+            height: 100vh;
+            width: 100%;
+        }
+
+        .legend {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+            font-size: 13px;
+        }
+
+        .legend-title {
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: #1a1a2e;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 6px 0;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 0 3px rgba(0,0,0,0.3);
+        }
+
+        .stats-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 15px 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            z-index: 1000;
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 4px;
+        }
+
+        .custom-popup .leaflet-popup-content-wrapper {
+            border-radius: 8px;
+            padding: 0;
+        }
+
+        .custom-popup .leaflet-popup-content {
+            margin: 0;
+            min-width: 200px;
+        }
+
+        .popup-content {
+            padding: 15px;
+        }
+
+        .popup-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 8px;
+        }
+
+        .popup-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .watermark {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+            font-size: 16px;
+            font-weight: 700;
+            color: #1a1a2e;
+        }
+
+        @media (max-width: 768px) {
+            .stats-panel {
+                bottom: 10px;
+                padding: 10px 15px;
+                gap: 15px;
+                font-size: 11px;
+            }
+
+            .stat-number {
+                font-size: 18px;
+            }
+
+            .stat-label {
+                font-size: 9px;
+            }
+
+            .legend {
+                top: auto;
+                bottom: 80px;
+                right: 10px;
+                font-size: 11px;
+            }
+
+            .watermark {
+                font-size: 14px;
+                padding: 8px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="watermark">2025 Select Communities</div>
+
+    <div class="legend">
+        <div class="legend-title">Status Legend</div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #FFD93D;"></div>
+            <span>Priority Target (6)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #6BCB77;"></div>
+            <span>Interested</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #4D96FF;"></div>
+            <span>Contacted</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #FF6B6B;"></div>
+            <span>Declined</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #9CA3AF;"></div>
+            <span>Not Contacted (106)</span>
+        </div>
+    </div>
+
+    <div class="stats-panel">
+        <div class="stat">
+            <div class="stat-number" style="color: #1a1a2e;">112</div>
+            <div class="stat-label">Total Municipalities</div>
+        </div>
+        <div class="stat">
+            <div class="stat-number" style="color: #FFD93D;">6</div>
+            <div class="stat-label">Priority</div>
+        </div>
+        <div class="stat">
+            <div class="stat-number" style="color: #9CA3AF;">106</div>
+            <div class="stat-label">Not Contacted</div>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Initialize map centered on Illinois
+        const map = L.map('map').setView([41.8781, -87.9298], 9);
+
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+
+        const statusColors = {
+            priority: '#FFD93D',
+            interested: '#6BCB77',
+            contacted: '#4D96FF',
+            declined: '#FF6B6B',
+            neutral: '#9CA3AF'
+        };
+
+        const statusLabels = {
+            priority: 'Priority Target',
+            interested: 'Interested',
+            contacted: 'Contacted',
+            declined: 'Declined',
+            neutral: 'Not Contacted'
+        };
+
+        const municipalities = [
+            { name: "Lyons", status: "priority", lat: 41.8092, lng: -87.8184 },
+            { name: "Melrose Park", status: "priority", lat: 41.9006, lng: -87.8567 },
+            { name: "Fox Lake", status: "priority", lat: 42.3969, lng: -88.1837 },
+            { name: "Lansing", status: "priority", lat: 41.5647, lng: -87.5389 },
+            { name: "Rockford", status: "priority", lat: 42.2711, lng: -89.0940 },
+            { name: "Waukegan", status: "priority", lat: 42.3636, lng: -87.8448 },
+            { name: "Alden", status: "neutral", lat: 42.4058, lng: -88.5662 },
+            { name: "Alsip", status: "neutral", lat: 41.6689, lng: -87.7384 },
+            { name: "Apple River", status: "neutral", lat: 42.5069, lng: -90.0990 },
+            { name: "Berwyn", status: "neutral", lat: 41.8506, lng: -87.7937 },
+            { name: "Blue Island", status: "neutral", lat: 41.6572, lng: -87.6800 },
+            { name: "Boulder Hill", status: "neutral", lat: 41.7111, lng: -88.3381 },
+            { name: "Bradley", status: "neutral", lat: 41.1420, lng: -87.8612 },
+            { name: "Bridgeview", status: "neutral", lat: 41.7500, lng: -87.8042 },
+            { name: "Broadview", status: "neutral", lat: 41.8631, lng: -87.8534 },
+            { name: "Burnham", status: "neutral", lat: 41.6394, lng: -87.5556 },
+            { name: "Calumet City", status: "neutral", lat: 41.6156, lng: -87.5295 },
+            { name: "Calumet Park", status: "neutral", lat: 41.6656, lng: -87.6595 },
+            { name: "Channel Lake", status: "neutral", lat: 42.4786, lng: -88.1345 },
+            { name: "Chicago Heights", status: "neutral", lat: 41.5061, lng: -87.6358 },
+            { name: "Chicago Ridge", status: "neutral", lat: 41.7014, lng: -87.7795 },
+            { name: "Cicero", status: "neutral", lat: 41.8456, lng: -87.7539 },
+            { name: "Compton", status: "neutral", lat: 41.7194, lng: -89.0870 },
+            { name: "Country Club Hills", status: "neutral", lat: 41.5681, lng: -87.7195 },
+            { name: "Dana", status: "neutral", lat: 41.0058, lng: -89.0542 },
+            { name: "DeKalb", status: "neutral", lat: 41.9295, lng: -88.7503 },
+            { name: "Dixmoor", status: "neutral", lat: 41.6317, lng: -87.6662 },
+            { name: "Dixon", status: "neutral", lat: 41.8389, lng: -89.4796 },
+            { name: "Dolton", status: "neutral", lat: 41.6389, lng: -87.6073 },
+            { name: "Eagle Lake", status: "neutral", lat: 41.7544, lng: -88.3670 },
+            { name: "East Hazel Crest", status: "neutral", lat: 41.5756, lng: -87.6445 },
+            { name: "Fairmont", status: "neutral", lat: 41.5800, lng: -87.8700 },
+            { name: "Ford Heights", status: "neutral", lat: 41.5078, lng: -87.5950 },
+            { name: "Franklin Grove", status: "neutral", lat: 41.8425, lng: -89.3068 },
+            { name: "Franklin Park", status: "neutral", lat: 41.9333, lng: -87.8662 },
+            { name: "Freeport", status: "neutral", lat: 42.2967, lng: -89.6212 },
+            { name: "Fulton", status: "neutral", lat: 41.8672, lng: -90.1593 },
+            { name: "Garden Prairie", status: "neutral", lat: 42.2481, lng: -88.7337 },
+            { name: "Glenwood", status: "neutral", lat: 41.5414, lng: -87.6006 },
+            { name: "Godley", status: "neutral", lat: 41.2528, lng: -88.2456 },
+            { name: "Harvard", status: "neutral", lat: 42.4222, lng: -88.6137 },
+            { name: "Harvey", status: "neutral", lat: 41.6100, lng: -87.6467 },
+            { name: "Hazel Crest", status: "neutral", lat: 41.5714, lng: -87.6934 },
+            { name: "Hillside", status: "neutral", lat: 41.8756, lng: -87.9023 },
+            { name: "Hodgkins", status: "neutral", lat: 41.7689, lng: -87.8578 },
+            { name: "Hometown", status: "neutral", lat: 41.7336, lng: -87.7334 },
+            { name: "Hopkins Park", status: "neutral", lat: 41.0492, lng: -87.6464 },
+            { name: "Ingalls Park", status: "neutral", lat: 41.1864, lng: -88.0437 },
+            { name: "Justice", status: "neutral", lat: 41.7447, lng: -87.8373 },
+            { name: "Kankakee", status: "neutral", lat: 41.1200, lng: -87.8612 },
+            { name: "Kings", status: "neutral", lat: 42.0189, lng: -89.1090 },
+            { name: "Kinsman", status: "neutral", lat: 41.1781, lng: -88.5856 },
+            { name: "Lakewood Shores", status: "neutral", lat: 41.2606, lng: -89.1148 },
+            { name: "Leonore", status: "neutral", lat: 41.1881, lng: -89.0109 },
+            { name: "Lisbon", status: "neutral", lat: 41.5453, lng: -88.4442 },
+            { name: "Lockport Heights", status: "neutral", lat: 41.5839, lng: -88.0578 },
+            { name: "Long Point", status: "neutral", lat: 40.9817, lng: -88.8348 },
+            { name: "Lorenzo", status: "neutral", lat: 41.0150, lng: -88.7792 },
+            { name: "Marengo", status: "neutral", lat: 42.2506, lng: -88.6056 },
+            { name: "Markham", status: "neutral", lat: 41.5928, lng: -87.6984 },
+            { name: "Maywood", status: "neutral", lat: 41.8792, lng: -87.8434 },
+            { name: "McCook", status: "neutral", lat: 41.7989, lng: -87.8328 },
+            { name: "Merrionette Park", status: "neutral", lat: 41.6828, lng: -87.7023 },
+            { name: "Mount Morris", status: "neutral", lat: 42.0528, lng: -89.4312 },
+            { name: "Nelson", status: "neutral", lat: 41.7094, lng: -89.3262 },
+            { name: "Nora", status: "neutral", lat: 42.4472, lng: -89.9793 },
+            { name: "North Chicago", status: "neutral", lat: 42.3256, lng: -87.8411 },
+            { name: "North Riverside", status: "neutral", lat: 41.8428, lng: -87.8242 },
+            { name: "Northlake", status: "neutral", lat: 41.9122, lng: -87.8995 },
+            { name: "Park City", status: "neutral", lat: 42.3486, lng: -87.8856 },
+            { name: "Park Forest", status: "neutral", lat: 41.4844, lng: -87.6745 },
+            { name: "Paw Paw", status: "neutral", lat: 41.6814, lng: -88.9812 },
+            { name: "Phoenix", status: "neutral", lat: 41.6117, lng: -87.6306 },
+            { name: "Polo", status: "neutral", lat: 41.9864, lng: -89.5793 },
+            { name: "Posen", status: "neutral", lat: 41.6314, lng: -87.6812 },
+            { name: "Preston Heights", status: "neutral", lat: 42.0300, lng: -89.6600 },
+            { name: "Richmond", status: "neutral", lat: 42.4781, lng: -88.3048 },
+            { name: "River Grove", status: "neutral", lat: 41.9253, lng: -87.8373 },
+            { name: "Riverdale", status: "neutral", lat: 41.6333, lng: -87.6334 },
+            { name: "Robbins", status: "neutral", lat: 41.6447, lng: -87.7048 },
+            { name: "Rock Falls", status: "neutral", lat: 41.7789, lng: -89.6890 },
+            { name: "Rockdale", status: "neutral", lat: 41.5072, lng: -88.1120 },
+            { name: "Round Lake Park", status: "neutral", lat: 42.3564, lng: -88.0901 },
+            { name: "Sammons Point", status: "neutral", lat: 42.3814, lng: -88.1634 },
+            { name: "Sauk Village", status: "neutral", lat: 41.4892, lng: -87.5673 },
+            { name: "Schiller Park", status: "neutral", lat: 41.9564, lng: -87.8681 },
+            { name: "Shabbona", status: "neutral", lat: 41.7622, lng: -88.8712 },
+            { name: "South Chicago Heights", status: "neutral", lat: 41.4828, lng: -87.6378 },
+            { name: "Steger", status: "neutral", lat: 41.4697, lng: -87.6375 },
+            { name: "Stickney", status: "neutral", lat: 41.8192, lng: -87.7873 },
+            { name: "Stockton", status: "neutral", lat: 42.3492, lng: -90.0068 },
+            { name: "Stone Park", status: "neutral", lat: 41.9064, lng: -87.8828 },
+            { name: "Streator", status: "neutral", lat: 41.1208, lng: -88.8356 },
+            { name: "Summit", status: "neutral", lat: 41.7878, lng: -87.8095 },
+            { name: "Sunnyland", status: "neutral", lat: 42.3892, lng: -88.1567 },
+            { name: "Symerton", status: "neutral", lat: 41.3106, lng: -88.0373 },
+            { name: "Thornton", status: "neutral", lat: 41.5689, lng: -87.6089 },
+            { name: "Toluca", status: "neutral", lat: 41.0025, lng: -89.1334 },
+            { name: "University Park", status: "neutral", lat: 41.4392, lng: -87.6895 },
+            { name: "Verona", status: "neutral", lat: 41.2111, lng: -88.4984 },
+            { name: "Wenona", status: "neutral", lat: 41.0500, lng: -89.0531 },
+            { name: "Wilmington", status: "neutral", lat: 41.3092, lng: -88.1467 },
+            { name: "Worth", status: "neutral", lat: 41.6906, lng: -87.7967 },
+            { name: "Zion", status: "neutral", lat: 42.4461, lng: -87.8328 }
+        ];
+
+        // Create custom icon for different statuses
+        function createCustomIcon(color) {
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="
+                    width: 20px;
+                    height: 20px;
+                    background-color: ${color};
+                    border: 3px solid white;
+                    border-radius: 50%;
+                    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+                "></div>`,
+                iconSize: [20, 20],
+                iconAnchor: [10, 10],
+                popupAnchor: [0, -10]
+            });
+        }
+
+        // Add markers for each municipality
+        municipalities.forEach(muni => {
+            const marker = L.marker([muni.lat, muni.lng], {
+                icon: createCustomIcon(statusColors[muni.status])
+            }).addTo(map);
+
+            const popupContent = `
+                <div class="popup-content">
+                    <div class="popup-title">${muni.name}, IL</div>
+                    <span class="popup-status" style="background-color: ${statusColors[muni.status]}; color: ${muni.status === 'priority' || muni.status === 'interested' || muni.status === 'neutral' ? '#1a1a2e' : 'white'};">
+                        ${statusLabels[muni.status]}
+                    </span>
+                </div>
+            `;
+
+            marker.bindPopup(popupContent, {
+                className: 'custom-popup',
+                maxWidth: 250
+            });
+        });
+
+        // Fit map to show all markers
+        const group = new L.featureGroup(municipalities.map(m => L.marker([m.lat, m.lng])));
+        map.fitBounds(group.getBounds().pad(0.1));
+    </script>
+</body>
+</html>
